@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+
 
 class AuthController extends Controller
 {
@@ -22,7 +24,7 @@ class AuthController extends Controller
                 'status' => false,
                 'message' => 'Validation Error',
                 'errors' => $validateUser->errors()->all()
-            ],401);
+            ],404);
         }
 
         $user = User::create([
@@ -46,9 +48,32 @@ class AuthController extends Controller
         if($loggedInUser->fails()){
             return response()->json([
                 'status' => false,
-                'message' => 'Cannnot logIn',
+                'message' => 'Authentication Failed',
                 'errors' => $loggedInUser->errors()->all(),
-            ],201);
+            ],200);
+        }
+        if(Auth::attempt(['email'=>$request->email, 'password'=>$request->passowrd])){
+            $authUser = Auth::all();
+            return([response()->json([
+                'status' => true,
+                'message' => 'Logged In Successfully',
+                'token' => $authUser->createToken("API Token")->plainTextToken,
+                'token_type' => 'bearer'
+            ],200)]);
+        }else{
+            return response()->json([
+                'status' => false,
+                'message' => 'Authentication Fails',
+            ],404);
         }
     }
+
+    public function logout(Request $request){
+        $logoutUser= $request->user()->tokens()->delete();
+
+        return response()->json([
+            'status'=>true,
+            'message'=>'Logout Successfully',
+        ],200);
+    }    
 }
